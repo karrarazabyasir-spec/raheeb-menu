@@ -7,6 +7,7 @@ import { useCustomer } from "@/context/CustomerContext";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { RestaurantSettings, SavedAddress } from "@/types";
+import { cleanNumberString } from "@/lib/numbers";
 import {
   X,
   ShoppingBag,
@@ -243,8 +244,9 @@ export function CustomerProfileDrawer({ settings }: CustomerProfileDrawerProps) 
             <form onSubmit={handleDoSync} className="mt-2 flex items-center gap-1.5 animate-fade-in">
               <input
                 type="tel"
+                inputMode="tel"
                 value={syncPhoneInput}
-                onChange={(e) => setSyncPhoneInput(e.target.value)}
+                onChange={(e) => setSyncPhoneInput(cleanNumberString(e.target.value))}
                 placeholder="أدخل رقمك e.g. 0780xxxxxxx"
                 dir="ltr"
                 className="flex-1 text-xs px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-stone-900 focus:outline-none focus:ring-1 focus:ring-[#780000]"
@@ -685,8 +687,10 @@ export function CustomerProfileDrawer({ settings }: CustomerProfileDrawerProps) 
                     </label>
                     <input
                       type="tel"
+                      inputMode="tel"
+                      dir="ltr"
                       value={newPhone}
-                      onChange={(e) => setNewPhone(e.target.value)}
+                      onChange={(e) => setNewPhone(cleanNumberString(e.target.value))}
                       placeholder="0770xxxxxxx"
                       className="w-full text-xs p-2 bg-white border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#780000]"
                     />

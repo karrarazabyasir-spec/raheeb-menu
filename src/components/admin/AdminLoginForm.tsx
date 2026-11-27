@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { RestaurantSettings, StaffUser } from "@/types";
 import { Lock, User, Eye, EyeOff, Loader2, ShieldCheck, Sparkles, Key, AlertCircle, CheckCircle2 } from "lucide-react";
+import { cleanNumberString } from "@/lib/numbers";
 
 interface AdminLoginFormProps {
   settings: RestaurantSettings | null;
@@ -297,9 +298,10 @@ export function AdminLoginForm({ settings, onLoginSuccess }: AdminLoginFormProps
                     <ShieldCheck className="w-4 h-4 text-stone-500 absolute top-3.5 right-3.5" />
                     <input
                       type="password"
+                      inputMode="numeric"
                       dir="ltr"
                       value={recoveryPin}
-                      onChange={(e) => setRecoveryPin(e.target.value)}
+                      onChange={(e) => setRecoveryPin(cleanNumberString(e.target.value))}
                       placeholder="الرمز السري (الافتراضي: 998877)"
                       className="w-full pl-3 pr-10 py-3 bg-stone-950/80 border border-stone-800 rounded-xl text-stone-100 text-xs font-mono font-bold focus:border-amber-500 focus:outline-hidden"
                       required

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { StaffUser, AdminRole } from "@/types";
+import { cleanNumberString } from "@/lib/numbers";
 import {
   Users,
   UserPlus,
@@ -310,9 +311,10 @@ export function StaffManagementTab({
               <Key className="w-4 h-4 text-stone-400 absolute top-3 right-3" />
               <input
                 type={showPin ? "text" : "password"}
+                inputMode="numeric"
                 dir="ltr"
                 value={pinValue}
-                onChange={(e) => setPinValue(e.target.value)}
+                onChange={(e) => setPinValue(cleanNumberString(e.target.value))}
                 placeholder="مثال: 998877"
                 className="w-full pl-10 pr-9 py-2 bg-white border border-stone-300 rounded-xl text-xs font-mono font-bold focus:outline-hidden focus:border-amber-600 focus:ring-1 focus:ring-amber-500"
                 required

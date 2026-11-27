@@ -9,6 +9,7 @@ import { LottiePreloader } from "@/components/LottiePreloader";
 import { useCustomer } from "@/context/CustomerContext";
 import { calculateDistanceKm, calculateDeliveryFee, calculateEstimatedDeliveryTime } from "@/lib/distance";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
+import { cleanNumberString } from "@/lib/numbers";
 import { MapPin } from "lucide-react";
 
 import {
@@ -504,8 +505,10 @@ export function CartDrawer({ settings }: CartDrawerProps) {
                     <Phone className="w-3.5 h-3.5 text-stone-400 absolute top-3 right-3" />
                     <input
                       type="tel"
+                      inputMode="tel"
+                      dir="ltr"
                       value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      onChange={(e) => setCustomerPhone(cleanNumberString(e.target.value))}
                       placeholder={t("customerPhone") + " (مطلوب للتواصل)"}
                       className="w-full text-xs pr-8 pl-3 py-2 bg-white border border-stone-200 rounded-lg focus:ring-2 focus:ring-[#780000] focus:outline-none"
                     />

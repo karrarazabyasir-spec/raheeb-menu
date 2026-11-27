@@ -7,6 +7,7 @@ import { playNotificationChime } from "@/lib/audio";
 import { ThermalReceipt } from "@/components/ThermalReceipt";
 import { subscribeToLiveEvents } from "@/lib/realtime";
 import { ThemeSync } from "@/components/ThemeSync";
+import { cleanNumberString } from "@/lib/numbers";
 
 import {
   Bell,
@@ -1003,9 +1004,11 @@ export default function CashierPage() {
                 <div>
                   <label className="font-bold block mb-1">رقم الطاولة:</label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
+                    dir="ltr"
                     value={manualTableNumber}
-                    onChange={(e) => setManualTableNumber(e.target.value)}
+                    onChange={(e) => setManualTableNumber(cleanNumberString(e.target.value))}
                     className="w-full p-2 border rounded-lg"
                   />
                 </div>
@@ -1020,8 +1023,10 @@ export default function CashierPage() {
                   />
                   <input
                     type="tel"
+                    inputMode="tel"
+                    dir="ltr"
                     value={manualCustomerPhone}
-                    onChange={(e) => setManualCustomerPhone(e.target.value)}
+                    onChange={(e) => setManualCustomerPhone(cleanNumberString(e.target.value))}
                     placeholder="رقم الهاتف"
                     className="w-full p-2 border rounded-lg"
                   />

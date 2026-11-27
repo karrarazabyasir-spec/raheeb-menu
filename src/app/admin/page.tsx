@@ -26,6 +26,8 @@ import { PromoDishBanner } from "@/components/PromoDishBanner";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { StaffManagementTab } from "@/components/admin/StaffManagementTab";
 import { ThemeSync } from "@/components/ThemeSync";
+import { NumericInput } from "@/components/ui/NumericInput";
+import { cleanNumberString } from "@/lib/numbers";
 import {
   BarChart3,
   UtensilsCrossed,
@@ -2508,11 +2510,10 @@ export default function AdminPage() {
               </div>
 
               <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-stone-200">
-                <input
-                  type="number"
+                <NumericInput
                   min={1}
                   value={newTableNumber}
-                  onChange={(e) => setNewTableNumber(e.target.value)}
+                  onChangeText={(val) => setNewTableNumber(val)}
                   placeholder="رقم الطاولة"
                   className="w-24 text-xs p-2 border rounded-xl"
                 />
@@ -2640,14 +2641,13 @@ export default function AdminPage() {
 
               <div>
                 <label className="font-bold block mb-1">وقت التحضير المتوقع (دقيقة):</label>
-                <input
-                  type="number"
+                <NumericInput
                   min={5}
                   value={settings.estimatedPreparationTimeMinutes}
-                  onChange={(e) =>
+                  onChangeValue={(val) =>
                     setSettings({
                       ...settings,
-                      estimatedPreparationTimeMinutes: Number(e.target.value) || 20,
+                      estimatedPreparationTimeMinutes: val || 20,
                     })
                   }
                   className="w-full p-2.5 border rounded-xl"
@@ -2656,12 +2656,11 @@ export default function AdminPage() {
 
               <div>
                 <label className="font-bold block mb-1">نسبة رسوم الخدمة (%):</label>
-                <input
-                  type="number"
+                <NumericInput
                   min={0}
                   value={settings.serviceFeePercent}
-                  onChange={(e) =>
-                    setSettings({ ...settings, serviceFeePercent: Number(e.target.value) || 0 })
+                  onChangeValue={(val) =>
+                    setSettings({ ...settings, serviceFeePercent: val || 0 })
                   }
                   className="w-full p-2.5 border rounded-xl"
                 />
@@ -2669,12 +2668,11 @@ export default function AdminPage() {
 
               <div>
                 <label className="font-bold block mb-1">نسبة الضريبة (%):</label>
-                <input
-                  type="number"
+                <NumericInput
                   min={0}
                   value={settings.taxPercent}
-                  onChange={(e) =>
-                    setSettings({ ...settings, taxPercent: Number(e.target.value) || 0 })
+                  onChangeValue={(val) =>
+                    setSettings({ ...settings, taxPercent: val || 0 })
                   }
                   className="w-full p-2.5 border rounded-xl"
                 />
@@ -2917,15 +2915,13 @@ export default function AdminPage() {
                     <span className="text-[10px] text-stone-400 font-normal">0 لإلغاء الميزة</span>
                   </div>
                   <div className="relative flex items-center">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={0}
-                      step={1000}
                       value={settings.freeDeliveryThreshold ?? 0}
-                      onChange={(e) =>
+                      onChangeValue={(val) =>
                         setSettings({
                           ...settings,
-                          freeDeliveryThreshold: Number(e.target.value) || 0,
+                          freeDeliveryThreshold: val || 0,
                         })
                       }
                       className="w-full pl-12 pr-3 py-2 text-sm font-black text-stone-900 border border-stone-200 rounded-xl focus:outline-hidden focus:border-[#780000]"
@@ -3031,14 +3027,14 @@ export default function AdminPage() {
                     <label className="font-bold text-stone-800 block mb-1">
                       خط العرض (Latitude) <span className="text-red-500">*</span>:
                     </label>
-                    <input
-                      type="number"
-                      step="any"
+                    <NumericInput
+                      allowDecimal={true}
+                      allowNegative={true}
                       value={settings.restaurantLat ?? 32.664911}
-                      onChange={(e) =>
+                      onChangeValue={(val) =>
                         setSettings({
                           ...settings,
-                          restaurantLat: parseFloat(e.target.value) || 0,
+                          restaurantLat: val || 0,
                         })
                       }
                       placeholder="مثال: 32.6160"
@@ -3051,14 +3047,14 @@ export default function AdminPage() {
                     <label className="font-bold text-stone-800 block mb-1">
                       خط الطول (Longitude) <span className="text-red-500">*</span>:
                     </label>
-                    <input
-                      type="number"
-                      step="any"
+                    <NumericInput
+                      allowDecimal={true}
+                      allowNegative={true}
                       value={settings.restaurantLng ?? 44.151059}
-                      onChange={(e) =>
+                      onChangeValue={(val) =>
                         setSettings({
                           ...settings,
-                          restaurantLng: parseFloat(e.target.value) || 0,
+                          restaurantLng: val || 0,
                         })
                       }
                       placeholder="مثال: 44.0249"
@@ -3095,15 +3091,13 @@ export default function AdminPage() {
                       كلفة التوصيل لكل كم (كم):
                     </label>
                     <div className="relative flex items-center">
-                      <input
-                        type="number"
+                      <NumericInput
                         min={0}
-                        step={250}
                         value={settings.deliveryCostPerKm ?? 1000}
-                        onChange={(e) =>
+                        onChangeValue={(val) =>
                           setSettings({
                             ...settings,
-                            deliveryCostPerKm: Number(e.target.value) || 0,
+                            deliveryCostPerKm: val || 0,
                           })
                         }
                         className="w-full pl-12 pr-3 py-2 text-sm font-black text-[#780000] bg-white border border-red-200 rounded-xl focus:outline-hidden focus:border-[#780000]"
@@ -3124,15 +3118,13 @@ export default function AdminPage() {
                       الحد الأدنى لأجرة التوصيل:
                     </label>
                     <div className="relative flex items-center">
-                      <input
-                        type="number"
+                      <NumericInput
                         min={0}
-                        step={500}
                         value={settings.deliveryMinFee ?? 2000}
-                        onChange={(e) =>
+                        onChangeValue={(val) =>
                           setSettings({
                             ...settings,
-                            deliveryMinFee: Number(e.target.value) || 0,
+                            deliveryMinFee: val || 0,
                           })
                         }
                         className="w-full pl-12 pr-3 py-2 text-sm font-black text-stone-900 border border-stone-200 rounded-xl focus:outline-hidden focus:border-[#780000]"
@@ -3153,15 +3145,13 @@ export default function AdminPage() {
                       أقصى نطاق للتوصيل:
                     </label>
                     <div className="relative flex items-center">
-                      <input
-                        type="number"
+                      <NumericInput
                         min={1}
-                        step={1}
                         value={settings.deliveryMaxDistanceKm ?? 25}
-                        onChange={(e) =>
+                        onChangeValue={(val) =>
                           setSettings({
                             ...settings,
-                            deliveryMaxDistanceKm: Number(e.target.value) || 0,
+                            deliveryMaxDistanceKm: val || 0,
                           })
                         }
                         className="w-full pl-10 pr-3 py-2 text-sm font-black text-stone-900 border border-stone-200 rounded-xl focus:outline-hidden focus:border-[#780000]"
@@ -3192,13 +3182,12 @@ export default function AdminPage() {
                   <div className="flex flex-wrap items-center gap-4 text-xs">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-stone-700">المسافة التجريبية:</span>
-                      <input
-                        type="number"
+                      <NumericInput
+                        allowDecimal={true}
                         min={0.5}
                         max={50}
-                        step={0.5}
                         value={testDistanceKm}
-                        onChange={(e) => setTestDistanceKm(parseFloat(e.target.value) || 1)}
+                        onChangeValue={(val) => setTestDistanceKm(val || 1)}
                         className="w-20 px-2.5 py-1.5 border border-stone-300 rounded-lg text-center font-black text-stone-900 bg-white"
                       />
                       <span className="font-bold text-stone-500">كم</span>
@@ -3440,12 +3429,10 @@ export default function AdminPage() {
                         <label className="font-bold text-stone-800 block mb-1">
                           أجرة التوصيل ({settings.currency}) <span className="text-red-500">*</span>
                         </label>
-                        <input
-                          type="number"
+                        <NumericInput
                           min={0}
-                          step={500}
                           value={newZoneFee}
-                          onChange={(e) => setNewZoneFee(Number(e.target.value) || 0)}
+                          onChangeValue={(val) => setNewZoneFee(val || 0)}
                           className="w-full px-3 py-2.5 border border-stone-200 rounded-xl font-black text-[#780000] focus:outline-hidden focus:border-[#780000] focus:ring-2 focus:ring-[#780000]/10 transition"
                         />
                       </div>
@@ -3453,12 +3440,10 @@ export default function AdminPage() {
                         <label className="font-bold text-stone-800 block mb-1">
                           الحد الأدنى للطلب ({settings.currency})
                         </label>
-                        <input
-                          type="number"
+                        <NumericInput
                           min={0}
-                          step={1000}
                           value={newZoneMinOrder}
-                          onChange={(e) => setNewZoneMinOrder(Number(e.target.value) || 0)}
+                          onChangeValue={(val) => setNewZoneMinOrder(val || 0)}
                           placeholder="0 لعدم وجود حد أدنى"
                           className="w-full px-3 py-2.5 border border-stone-200 rounded-xl font-bold text-stone-800 focus:outline-hidden focus:border-[#780000] focus:ring-2 focus:ring-[#780000]/10 transition"
                         />
@@ -5448,14 +5433,13 @@ export default function AdminPage() {
                     <label className="font-bold text-stone-800 block mb-1.5">
                       ترتيب الظهور (الرقم):
                     </label>
-                    <input
-                      type="number"
-                      min="1"
+                    <NumericInput
+                      min={1}
                       value={editingItem.sortOrder ?? 1}
-                      onChange={(e) =>
+                      onChangeValue={(val) =>
                         setEditingItem({
                           ...editingItem,
-                          sortOrder: Math.max(1, parseInt(e.target.value, 10) || 1),
+                          sortOrder: Math.max(1, val || 1),
                         })
                       }
                       placeholder="1"
@@ -5534,12 +5518,10 @@ export default function AdminPage() {
                       )}
                     </div>
                     <div className="relative">
-                      <input
-                        type="number"
-                        min="0"
+                      <NumericInput
+                        min={0}
                         value={editingItem.basePrice}
-                        onChange={(e) => {
-                          const newPrice = Number(e.target.value) || 0;
+                        onChangeValue={(newPrice) => {
                           let updatedVariants = editingItem.variants;
                           if (updatedVariants && updatedVariants.length > 0) {
                             updatedVariants = [...updatedVariants];
@@ -5574,15 +5556,13 @@ export default function AdminPage() {
                       )}
                     </div>
                     <div className="relative">
-                      <input
-                        type="number"
-                        min="0"
+                      <NumericInput
+                        min={0}
                         value={editingItem.originalPrice || ""}
-                        onChange={(e) => {
-                          const val = e.target.value ? Number(e.target.value) : undefined;
+                        onChangeValue={(val) => {
                           setEditingItem({
                             ...editingItem,
-                            originalPrice: val,
+                            originalPrice: val > 0 ? val : undefined,
                           });
                         }}
                         placeholder="اتركه فارغاً إذا لم يكن عليه عرض"
@@ -5776,11 +5756,10 @@ export default function AdminPage() {
                           className="flex-1 px-3 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-xs font-bold text-stone-900 focus:outline-none focus:bg-white focus:border-[#780000]"
                         />
                         <div className="relative w-28 shrink-0">
-                          <input
-                            type="number"
+                          <NumericInput
+                            min={0}
                             value={v.price}
-                            onChange={(e) => {
-                              const newPrice = Number(e.target.value) || 0;
+                            onChangeValue={(newPrice) => {
                               const copy = [...(editingItem.variants || [])];
                               copy[vIdx].price = newPrice;
                               setEditingItem({
@@ -5922,12 +5901,12 @@ export default function AdminPage() {
                                 className="flex-1 px-3 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-xs font-medium text-stone-800 focus:outline-none focus:bg-white focus:border-[#780000]"
                               />
                               <div className="relative w-28 shrink-0">
-                                <input
-                                  type="number"
+                                <NumericInput
+                                  min={0}
                                   value={opt.price}
-                                  onChange={(e) => {
+                                  onChangeValue={(newPrice) => {
                                     const copy = [...(editingItem.optionGroups || [])];
-                                    copy[gIdx].options[oIdx].price = Number(e.target.value) || 0;
+                                    copy[gIdx].options[oIdx].price = newPrice;
                                     setEditingItem({ ...editingItem, optionGroups: copy });
                                   }}
                                   placeholder="0 = مجاني"
@@ -6040,13 +6019,13 @@ export default function AdminPage() {
 
               <div>
                 <label className="font-bold text-stone-800 block mb-1.5">ترتيب ظهور القسم:</label>
-                <input
-                  type="number"
+                <NumericInput
+                  min={1}
                   value={editingCategory.sortOrder}
-                  onChange={(e) =>
+                  onChangeValue={(val) =>
                     setEditingCategory({
                       ...editingCategory,
-                      sortOrder: Number(e.target.value) || 1,
+                      sortOrder: val || 1,
                     })
                   }
                   className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl font-bold text-xs text-stone-900 focus:outline-none focus:bg-white focus:border-[#780000]"
@@ -6517,15 +6496,14 @@ export default function AdminPage() {
                     قيمة الخصم <span className="text-red-500">*</span>:
                   </label>
                   <div className="relative">
-                    <input
-                      type="number"
-                      min="1"
+                    <NumericInput
+                      min={1}
                       max={editingCoupon.type === "percent" ? 100 : undefined}
                       value={editingCoupon.value || ""}
-                      onChange={(e) =>
+                      onChangeValue={(val) =>
                         setEditingCoupon({
                           ...editingCoupon,
-                          value: Number(e.target.value) || 0,
+                          value: val || 0,
                         })
                       }
                       placeholder={editingCoupon.type === "percent" ? "مثال: 15" : "مثال: 5000"}
@@ -6542,14 +6520,13 @@ export default function AdminPage() {
                     الحد الأدنى للطلب:
                   </label>
                   <div className="relative">
-                    <input
-                      type="number"
-                      min="0"
+                    <NumericInput
+                      min={0}
                       value={editingCoupon.minOrderValue || ""}
-                      onChange={(e) =>
+                      onChangeValue={(val) =>
                         setEditingCoupon({
                           ...editingCoupon,
-                          minOrderValue: Number(e.target.value) || 0,
+                          minOrderValue: val || 0,
                         })
                       }
                       placeholder="0 = بدون حد"
