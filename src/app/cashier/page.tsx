@@ -8,6 +8,7 @@ import { ThermalReceipt } from "@/components/ThermalReceipt";
 import { subscribeToLiveEvents } from "@/lib/realtime";
 import { ThemeSync } from "@/components/ThemeSync";
 import { cleanNumberString } from "@/lib/numbers";
+import { FoodImage } from "@/components/ui/FoodImage";
 
 import {
   Bell,
@@ -892,11 +893,14 @@ export default function CashierPage() {
                   key={item.id}
                   className="bg-white rounded-xl p-3 border border-stone-200 flex items-center justify-between gap-3 shadow-xs"
                 >
-                  <img
-                    src={item.imageUrl}
-                    alt={item.nameAr}
-                    className="w-12 h-12 rounded-lg object-cover bg-stone-100 shrink-0"
-                  />
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-stone-100 shrink-0">
+                    <FoodImage
+                      src={item.imageUrl}
+                      alt={item.nameAr}
+                      iconClassName="w-5 h-5 text-stone-300"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="text-xs font-bold text-stone-900 truncate">{item.nameAr}</h4>
                     <span className="text-[11px] text-[#780000] font-bold">

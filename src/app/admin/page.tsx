@@ -28,6 +28,8 @@ import { StaffManagementTab } from "@/components/admin/StaffManagementTab";
 import { ThemeSync } from "@/components/ThemeSync";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { cleanNumberString } from "@/lib/numbers";
+import { FoodImage } from "@/components/ui/FoodImage";
+import { compressImage } from "@/lib/imageCompression";
 import {
   BarChart3,
   UtensilsCrossed,
@@ -164,41 +166,46 @@ export default function AdminPage() {
 
     setIsUploading(true);
     try {
+      // Auto-compress on client to guarantee fast upload and bypass Vercel limits
+      const processedFile = await compressImage(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", processedFile);
 
       const res = await fetch("/api/upload", {
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.url) {
-        if (target === "item" && editingItem) {
-          setEditingItem({ ...editingItem, imageUrl: data.url });
-        } else if (target === "logo" && settings) {
-          setSettings({ ...settings, logoUrl: data.url });
-        } else if (target === "banner" && settings) {
-          const currentBanner = settings.promoBanner || {
-            id: "promo-dish-1",
-            isActive: true,
-            title: "طبق جديد مميز في قائمتنا! ✨",
-          };
-          setSettings({
-            ...settings,
-            promoBanner: {
-              ...currentBanner,
-              imageUrl: data.url,
-            },
+        if (target === "item") {
+          setEditingItem((prev) => (prev ? { ...prev, imageUrl: data.url } : prev));
+        } else if (target === "logo") {
+          setSettings((prev) => (prev ? { ...prev, logoUrl: data.url } : prev));
+        } else if (target === "banner") {
+          setSettings((prev) => {
+            if (!prev) return prev;
+            const currentBanner = prev.promoBanner || {
+              id: "promo-dish-1",
+              isActive: true,
+              title: "طبق جديد مميز في قائمتنا! ✨",
+            };
+            return {
+              ...prev,
+              promoBanner: {
+                ...currentBanner,
+                imageUrl: data.url,
+              },
+            };
           });
         }
         flashMessage("تم رفع الصورة إلى Supabase Storage بنجاح! ✓");
       } else {
-        alert(data.error || "فشل رفع الصورة");
+        alert(data.error || "فشل رفع الصورة، يرجى المحاولة بصورة أصغر أو بصيغة JPG/PNG");
       }
     } catch (err) {
       console.error(err);
-      alert("تعذر رفع الصورة");
+      alert("تعذر رفع الصورة، تأكد من اتصال الإنترنت");
     } finally {
       setIsUploading(false);
       e.target.value = "";
@@ -2135,11 +2142,14 @@ export default function AdminPage() {
                           </div>
 
                           <div className="flex gap-3">
-                            <img
-                              src={item.imageUrl}
-                              alt={item.nameAr}
-                              className="w-16 h-16 rounded-xl object-cover bg-stone-100 shrink-0 pointer-events-none"
-                            />
+                            <div className="w-16 h-16 rounded-xl overflow-hidden bg-stone-100 shrink-0 pointer-events-none">
+                              <FoodImage
+                                src={item.imageUrl}
+                                alt={item.nameAr}
+                                iconClassName="w-6 h-6 text-stone-300"
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
                             <div className="flex-1 min-w-0">
                               <span className="text-[10px] font-bold text-stone-400 block truncate">
                                 {category?.nameAr || "عام"}
@@ -4119,17 +4129,14 @@ export default function AdminPage() {
                             >
                               {medals[i]}
                             </span>
-                            {dish.imageUrl ? (
-                              <img
+                            <div className="w-10 h-10 rounded-xl overflow-hidden border border-stone-200 shadow-2xs shrink-0">
+                              <FoodImage
                                 src={dish.imageUrl}
                                 alt={dish.nameAr}
-                                className="w-10 h-10 rounded-xl object-cover border border-stone-200 shadow-2xs"
+                                iconClassName="w-5 h-5 text-amber-700"
+                                className="w-full h-full object-cover"
                               />
-                            ) : (
-                              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-black text-xs">
-                                <ChefHat className="w-5 h-5" />
-                              </div>
-                            )}
+                            </div>
                             <div>
                               <h4 className="text-xs font-black text-stone-900 leading-tight">
                                 {dish.nameAr}
@@ -5074,17 +5081,14 @@ export default function AdminPage() {
                           className="p-3.5 rounded-2xl border border-stone-200 bg-stone-50/60 hover:bg-white transition flex items-center justify-between gap-3 shadow-2xs"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            {item.imageUrl ? (
-                              <img
+                            <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-stone-200">
+                              <FoodImage
                                 src={item.imageUrl}
                                 alt={item.nameAr}
-                                className="w-14 h-14 rounded-xl object-cover shrink-0 border border-stone-200"
+                                iconClassName="w-6 h-6 text-stone-400"
+                                className="w-full h-full object-cover"
                               />
-                            ) : (
-                              <div className="w-14 h-14 rounded-xl bg-stone-200 flex items-center justify-center text-xl shrink-0">
-                                🍲
-                              </div>
-                            )}
+                            </div>
 
                             <div className="min-w-0">
                               <h4 className="font-bold text-xs text-stone-900 truncate">
@@ -5607,14 +5611,17 @@ export default function AdminPage() {
                     <div className="flex items-center gap-3">
                       {editingItem.imageUrl ? (
                         <div className="relative group shrink-0">
-                          <img
-                            src={editingItem.imageUrl}
-                            alt="Preview"
-                            className="w-16 h-16 rounded-2xl object-cover border-2 border-white ring-1 ring-stone-200 shadow-xs"
-                          />
+                          <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-white ring-1 ring-stone-200 shadow-xs">
+                            <FoodImage
+                              src={editingItem.imageUrl}
+                              alt="Preview"
+                              iconClassName="w-6 h-6 text-stone-300"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
                           <button
                             type="button"
-                            onClick={() => setEditingItem({ ...editingItem, imageUrl: "" })}
+                            onClick={() => setEditingItem((prev) => prev ? { ...prev, imageUrl: "" } : prev)}
                             className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-600 text-white rounded-full flex items-center justify-center text-[10px] shadow-xs hover:bg-red-700 transition"
                             title="حذف الصورة"
                           >
@@ -5636,7 +5643,7 @@ export default function AdminPage() {
                           )}
                           <span>
                             {isUploading
-                              ? "جاري رفع الصورة..."
+                              ? "جاري معالجة ورفع الصورة..."
                               : editingItem.imageUrl
                               ? "تغيير صورة الطبق 📷"
                               : "رفع صورة من جهازك ☁️"}
@@ -5650,9 +5657,25 @@ export default function AdminPage() {
                           />
                         </label>
                         <p className="text-[10px] text-stone-400 font-medium">
-                          يدعم صور JPG و PNG و WebP بجودة عالية
+                          يدعم صور JPG و PNG و WebP بجودة عالية ويتم ضغطها تلقائياً
                         </p>
                       </div>
+                    </div>
+
+                    {/* Direct image URL input field */}
+                    <div className="mt-2.5">
+                      <input
+                        type="url"
+                        placeholder="أو الصق رابط صورة مباشر هنا (URL)..."
+                        value={editingItem.imageUrl || ""}
+                        onChange={(e) =>
+                          setEditingItem((prev) =>
+                            prev ? { ...prev, imageUrl: e.target.value.trim() } : prev
+                          )
+                        }
+                        className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#780000] text-stone-700 font-mono text-left"
+                        dir="ltr"
+                      />
                     </div>
                   </div>
 

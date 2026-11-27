@@ -15,17 +15,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "الملف المرفوع يجب أن يكون صورة" }, { status: 400 });
     }
 
-    const fileExt = file.name.split(".").pop() || "jpg";
+    if (file.size > 5 * 1024 * 1024) {
+      return NextResponse.json({ error: "حجم الصورة كبير جداً، يرجى اختيار صورة أصغر من 4 ميجابايت" }, { status: 400 });
+    }
+
+    const rawExt = file.name.split(".").pop() || "jpg";
+    const fileExt = rawExt.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
     const filePath = `items/${fileName}`;
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    const contentType = file.type || "image/jpeg";
 
     // Upload to Supabase Storage bucket 'menu-images'
     const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
       .from("menu-images")
       .upload(filePath, buffer, {
-        contentType: file.type,
+        contentType,
         upsert: true,
       });
 

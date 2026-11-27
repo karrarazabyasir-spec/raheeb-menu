@@ -5,6 +5,7 @@ import { MenuItem, RestaurantSettings } from "@/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { useCart } from "@/context/CartContext";
 import { Plus, Flame, Star, Sparkles, Check } from "lucide-react";
+import { FoodImage } from "@/components/ui/FoodImage";
 
 interface MenuItemCardProps {
   item: MenuItem;
@@ -51,7 +52,7 @@ export function MenuItemCard({ item, settings, onSelectItem }: MenuItemCardProps
     >
       {/* Top Image Container */}
       <div className="relative aspect-[4/3] w-full rounded-xl sm:rounded-2xl overflow-hidden bg-stone-100">
-        <img
+        <FoodImage
           src={item.imageUrl}
           alt={name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

@@ -5,6 +5,7 @@ import { ItemVariant, MenuItem, RestaurantSettings, SelectedOption } from "@/typ
 import { useLanguage } from "@/context/LanguageContext";
 import { useCart } from "@/context/CartContext";
 import { X, Plus, Minus, Check, AlertCircle, Sparkles } from "lucide-react";
+import { FoodImage } from "@/components/ui/FoodImage";
 
 interface ItemCustomizerModalProps {
   item: MenuItem | null;
@@ -263,12 +264,13 @@ export function ItemCustomizerModal({
           >
             {/* Item Header Image */}
             <div className="relative h-52 sm:h-60 w-full shrink-0 bg-stone-100">
-              <img
+              <FoodImage
                 src={item.imageUrl}
                 alt={name}
+                iconClassName="w-16 h-16 text-stone-300"
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-black/30" />
+              <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-black/30 pointer-events-none" />
             </div>
 
             {/* Details */}

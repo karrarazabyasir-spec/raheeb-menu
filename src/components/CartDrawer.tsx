@@ -10,6 +10,7 @@ import { useCustomer } from "@/context/CustomerContext";
 import { calculateDistanceKm, calculateDeliveryFee, calculateEstimatedDeliveryTime } from "@/lib/distance";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { cleanNumberString } from "@/lib/numbers";
+import { FoodImage } from "@/components/ui/FoodImage";
 import { MapPin } from "lucide-react";
 
 import {
@@ -631,11 +632,14 @@ export function CartDrawer({ settings }: CartDrawerProps) {
                   key={item.cartItemId}
                   className="p-3 bg-stone-50 border border-stone-200 rounded-xl flex items-start gap-3"
                 >
-                  <img
-                    src={item.imageUrl}
-                    alt={item.nameAr}
-                    className="w-16 h-16 rounded-lg object-cover bg-stone-200 shrink-0"
-                  />
+                  <div className="w-16 h-16 rounded-lg overflow-hidden bg-stone-200 shrink-0">
+                    <FoodImage
+                      src={item.imageUrl}
+                      alt={item.nameAr}
+                      iconClassName="w-6 h-6 text-stone-400"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-1">
                       <h4 className="text-xs sm:text-sm font-bold text-stone-900 truncate">
