@@ -28,7 +28,7 @@ import { StaffManagementTab } from "@/components/admin/StaffManagementTab";
 import { ThemeSync } from "@/components/ThemeSync";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { cleanNumberString } from "@/lib/numbers";
-import { FoodImage } from "@/components/ui/FoodImage";
+import { FoodImage, cleanImageUrl } from "@/components/ui/FoodImage";
 import { compressImage } from "@/lib/imageCompression";
 import {
   BarChart3,
@@ -180,6 +180,19 @@ export default function AdminPage() {
       if (res.ok && data.url) {
         if (target === "item") {
           setEditingItem((prev) => (prev ? { ...prev, imageUrl: data.url } : prev));
+          if (editingItem?.id) {
+            setMenuItems((prev) =>
+              prev.map((i) => (i.id === editingItem.id ? { ...i, imageUrl: data.url } : i))
+            );
+            // Immediately sync to backend so the image is permanently stored even if page refreshed
+            if (!isNewItem) {
+              fetch(`/api/menu/${editingItem.id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ imageUrl: data.url }),
+              }).catch(console.error);
+            }
+          }
         } else if (target === "logo") {
           setSettings((prev) => (prev ? { ...prev, logoUrl: data.url } : prev));
         } else if (target === "banner") {
@@ -5671,19 +5684,43 @@ export default function AdminPage() {
                     </div>
 
                     {/* Direct image URL input field */}
-                    <div className="mt-2.5">
+                    <div className="mt-2.5 flex items-center gap-2">
                       <input
                         type="url"
-                        placeholder="أو الصق رابط صورة مباشر هنا (URL)..."
+                        placeholder="أو الصق رابط صورة مباشر هنا (URL أو من كوكل)..."
                         value={editingItem.imageUrl || ""}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const cleaned = cleanImageUrl(e.target.value);
                           setEditingItem((prev) =>
-                            prev ? { ...prev, imageUrl: e.target.value.trim() } : prev
-                          )
-                        }
-                        className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#780000] text-stone-700 font-mono text-left"
+                            prev ? { ...prev, imageUrl: cleaned } : prev
+                          );
+                        }}
+                        className="flex-1 px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#780000] text-stone-700 font-mono text-left"
                         dir="ltr"
                       />
+                      {editingItem.imageUrl && !isNewItem && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!editingItem?.id) return;
+                            const finalUrl = cleanImageUrl(editingItem.imageUrl);
+                            setMenuItems((prev) =>
+                              prev.map((i) =>
+                                i.id === editingItem.id ? { ...i, imageUrl: finalUrl } : i
+                              )
+                            );
+                            await fetch(`/api/menu/${editingItem.id}`, {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ imageUrl: finalUrl }),
+                            });
+                            flashMessage("تم حفظ وتثبيت رابط الصورة بنجاح! ✓");
+                          }}
+                          className="px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold whitespace-nowrap transition shadow-xs cursor-pointer"
+                        >
+                          تثبيت وحفظ الرابط ✓
+                        </button>
+                      )}
                     </div>
                   </div>
 

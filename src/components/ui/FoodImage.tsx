@@ -1,7 +1,39 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Utensils } from "lucide-react";
+
+/**
+ * Extracts and cleans actual direct image URLs from Google Search redirect links,
+ * unescapes encoded URLs, and upgrades insecure http to https.
+ */
+export function cleanImageUrl(inputUrl?: string | null): string {
+  if (!inputUrl || typeof inputUrl !== "string") return "";
+  let url = inputUrl.trim();
+
+  // If user pasted a Google Search imgres or url redirect:
+  if (url.includes("google.com/imgres") || url.includes("google.com/url")) {
+    try {
+      const parsed = new URL(url);
+      const imgurl = parsed.searchParams.get("imgurl") || parsed.searchParams.get("url");
+      if (imgurl) {
+        url = decodeURIComponent(imgurl);
+      }
+    } catch {
+      const match = url.match(/[?&](?:imgurl|url)=([^&]+)/);
+      if (match) {
+        url = decodeURIComponent(match[1]);
+      }
+    }
+  }
+
+  // Upgrade insecure http to https where applicable (prevents mixed content block)
+  if (url.startsWith("http://") && !url.includes("localhost") && !url.includes("127.0.0.1")) {
+    url = url.replace("http://", "https://");
+  }
+
+  return url;
+}
 
 interface FoodImageProps {
   src?: string | null;
@@ -21,9 +53,14 @@ export function FoodImage({
   loading = "lazy",
 }: FoodImageProps) {
   const [hasError, setHasError] = useState(false);
-  const cleanSrc = typeof src === "string" ? src.trim() : "";
+  const resolvedSrc = cleanImageUrl(src);
 
-  if (!cleanSrc || hasError) {
+  // Automatically reset error state whenever src changes!
+  useEffect(() => {
+    setHasError(false);
+  }, [resolvedSrc]);
+
+  if (!resolvedSrc || hasError) {
     return (
       <div
         className={`w-full h-full bg-linear-to-br from-amber-50/70 via-stone-100 to-stone-200/80 flex flex-col items-center justify-center text-stone-400 select-none ${containerClassName}`}
@@ -36,12 +73,15 @@ export function FoodImage({
 
   return (
     <img
-      src={cleanSrc}
+      key={resolvedSrc}
+      src={resolvedSrc}
       alt={alt}
       loading={loading}
-      onError={() => setHasError(true)}
+      referrerPolicy="no-referrer"
+      onError={() => {
+        setHasError(true);
+      }}
       className={className}
     />
   );
 }
-
