@@ -15,15 +15,34 @@ export async function POST(request: Request) {
 
     const reordered = await db.reorderMenuItems(itemsOrIds);
 
-    // Persist sort_order to Supabase PostgreSQL table
+    // Persist sort_order to Supabase PostgreSQL table via tags: ['order:<number>', ...]
     try {
-      const updates = reordered.map((item) =>
-        supabaseAdmin
-          .from("menu_items")
-          .update({ sort_order: item.sortOrder })
-          .eq("id", item.id)
-      );
-      await Promise.all(updates);
+      const { data: currentRows } = await supabaseAdmin
+        .from("menu_items")
+        .select("id, tags");
+
+      if (currentRows && currentRows.length > 0) {
+        const tagsMap = new Map<string, string[]>();
+        currentRows.forEach((r) => tagsMap.set(r.id, r.tags || []));
+
+        const updates = reordered.map((item) => {
+          const existingTags = tagsMap.get(item.id) || [];
+          const cleanTags = existingTags.filter(
+            (t: string) => typeof t === "string" && !t.startsWith("order:")
+          );
+          const finalTags =
+            typeof item.sortOrder === "number"
+              ? [...cleanTags, `order:${item.sortOrder}`]
+              : cleanTags;
+
+          return supabaseAdmin
+            .from("menu_items")
+            .update({ tags: finalTags })
+            .eq("id", item.id);
+        });
+
+        await Promise.all(updates);
+      }
     } catch (supaErr) {
       console.error("Supabase reorder sync error:", supaErr);
     }

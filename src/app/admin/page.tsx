@@ -293,7 +293,11 @@ export default function AdminPage() {
       ]);
       setSettings(setData);
       setCategories(catData);
-      setMenuItems(menuData);
+      setMenuItems(
+        Array.isArray(menuData)
+          ? [...menuData].sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+          : []
+      );
       setTables(tblData.tables || []);
       setOrders(ordData);
       setReviews(Array.isArray(revData) ? revData : []);
@@ -845,15 +849,15 @@ export default function AdminPage() {
 
   // Reorder Menu Items via Drag & Drop or Shift Buttons
   const executeReorder = async (sourceId: string, targetId: string) => {
-    const sourceIdx = menuItems.findIndex((i) => i.id === sourceId);
-    const targetIdx = menuItems.findIndex((i) => i.id === targetId);
+    const sorted = [...menuItems].sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+    const sourceIdx = sorted.findIndex((i) => i.id === sourceId);
+    const targetIdx = sorted.findIndex((i) => i.id === targetId);
     if (sourceIdx === -1 || targetIdx === -1 || sourceIdx === targetIdx) return;
 
-    const copy = [...menuItems];
-    const [moved] = copy.splice(sourceIdx, 1);
-    copy.splice(targetIdx, 0, moved);
+    const [moved] = sorted.splice(sourceIdx, 1);
+    sorted.splice(targetIdx, 0, moved);
 
-    const reordered = copy.map((item, index) => ({
+    const reordered = sorted.map((item, index) => ({
       ...item,
       sortOrder: index + 1,
     }));
@@ -872,6 +876,10 @@ export default function AdminPage() {
       });
 
       if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (Array.isArray(data.items)) {
+          setMenuItems(data.items);
+        }
         setIsSavingOrder(false);
         setOrderSaveSuccess(true);
         setTimeout(() => setOrderSaveSuccess(false), 2500);

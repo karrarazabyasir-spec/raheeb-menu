@@ -93,8 +93,12 @@ export async function PATCH(
         }
       }
 
-      const cleanTags = (updated.tags || []).filter((t: string) => typeof t === "string" && !t.startsWith("sub:"));
-      const finalTags = updated.subcategory ? [...cleanTags, `sub:${updated.subcategory}`] : cleanTags;
+      const cleanTags = (updated.tags || []).filter(
+        (t: string) => typeof t === "string" && !t.startsWith("sub:") && !t.startsWith("order:")
+      );
+      const finalTags = [...cleanTags];
+      if (updated.subcategory) finalTags.push(`sub:${updated.subcategory}`);
+      if (typeof updated.sortOrder === "number") finalTags.push(`order:${updated.sortOrder}`);
 
       await supabaseAdmin.from("menu_items").upsert({
         id: updated.id,
@@ -109,7 +113,6 @@ export async function PATCH(
         is_available: updated.isAvailable,
         variants: updated.variants || [],
         option_groups: updated.optionGroups || [],
-        sort_order: updated.sortOrder ?? null,
       });
       await db.syncToCloud();
     } catch (e) {

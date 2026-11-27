@@ -20,6 +20,8 @@ export async function GET() {
     if (data && !error && data.length > 0) {
       const dbItems: MenuItem[] = data.map((row) => {
         const subcategoryFromTag = (row.tags || []).find((t: string) => typeof t === "string" && t.startsWith("sub:"))?.replace("sub:", "");
+        const sortOrderFromTag = (row.tags || []).find((t: string) => typeof t === "string" && t.startsWith("order:"))?.replace("order:", "");
+        const parsedOrder = sortOrderFromTag ? parseInt(sortOrderFromTag, 10) : undefined;
         return {
           id: row.id,
           categoryId: row.category_id,
@@ -29,11 +31,11 @@ export async function GET() {
           descriptionEn: row.description_en,
           basePrice: row.base_price,
           imageUrl: row.image_url,
-          tags: (row.tags || []).filter((t: string) => typeof t === "string" && !t.startsWith("sub:")),
+          tags: (row.tags || []).filter((t: string) => typeof t === "string" && !t.startsWith("sub:") && !t.startsWith("order:")),
           isAvailable: row.is_available,
           variants: row.variants || [],
           optionGroups: row.option_groups || [],
-          sortOrder: row.sort_order ?? undefined,
+          sortOrder: (typeof parsedOrder === "number" && !isNaN(parsedOrder)) ? parsedOrder : (row.sort_order ?? undefined),
           subcategory: row.subcategory || subcategoryFromTag || undefined,
         };
       });
@@ -43,10 +45,14 @@ export async function GET() {
       localItems.forEach((item) => itemMap.set(item.id, item));
       dbItems.forEach((item) => {
         const local = itemMap.get(item.id);
+        const resolvedOrder = typeof item.sortOrder === "number"
+          ? item.sortOrder
+          : (typeof local?.sortOrder === "number" ? local.sortOrder : undefined);
+
         itemMap.set(item.id, {
           ...item,
-          sortOrder: local?.sortOrder ?? item.sortOrder,
-          subcategory: local?.subcategory || item.subcategory,
+          sortOrder: resolvedOrder,
+          subcategory: item.subcategory || local?.subcategory,
         });
       });
 
@@ -131,8 +137,12 @@ export async function POST(request: Request) {
 
     // Sync to Supabase menu_items
     try {
-      const cleanTags = (saved.tags || []).filter((t: string) => typeof t === "string" && !t.startsWith("sub:"));
-      const finalTags = saved.subcategory ? [...cleanTags, `sub:${saved.subcategory}`] : cleanTags;
+      const cleanTags = (saved.tags || []).filter(
+        (t: string) => typeof t === "string" && !t.startsWith("sub:") && !t.startsWith("order:")
+      );
+      const finalTags = [...cleanTags];
+      if (saved.subcategory) finalTags.push(`sub:${saved.subcategory}`);
+      if (typeof saved.sortOrder === "number") finalTags.push(`order:${saved.sortOrder}`);
 
       const { error: upsertErr } = await supabaseAdmin.from("menu_items").upsert({
         id: saved.id,
@@ -147,7 +157,6 @@ export async function POST(request: Request) {
         is_available: saved.isAvailable,
         variants: saved.variants || [],
         option_groups: saved.optionGroups || [],
-        sort_order: saved.sortOrder ?? null,
       });
       if (upsertErr) {
         console.error("Supabase menu item upsert error:", upsertErr);
