@@ -109,6 +109,7 @@ export async function PATCH(
         is_available: updated.isAvailable,
         variants: updated.variants || [],
         option_groups: updated.optionGroups || [],
+        sort_order: updated.sortOrder ?? null,
       });
       await db.syncToCloud();
     } catch (e) {

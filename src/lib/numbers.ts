@@ -58,3 +58,4 @@ export function parseCleanNumber(
   const num = allowDecimal ? parseFloat(cleaned) : parseInt(cleaned, 10);
   return isNaN(num) ? fallback : num;
 }
+

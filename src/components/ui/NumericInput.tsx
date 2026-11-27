@@ -98,3 +98,4 @@ export const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps
 );
 
 NumericInput.displayName = "NumericInput";
+

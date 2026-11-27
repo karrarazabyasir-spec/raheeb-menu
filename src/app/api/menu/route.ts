@@ -147,6 +147,7 @@ export async function POST(request: Request) {
         is_available: saved.isAvailable,
         variants: saved.variants || [],
         option_groups: saved.optionGroups || [],
+        sort_order: saved.sortOrder ?? null,
       });
       if (upsertErr) {
         console.error("Supabase menu item upsert error:", upsertErr);

@@ -97,10 +97,17 @@ function MenuContent() {
     // Supabase Realtime WebSocket subscription (<100ms instant updates)
     const unsubscribe = subscribeToLiveEvents((event, payload) => {
       if (event === "menu_updated") {
-        if (payload && payload.id) {
-          setMenuItems((prev) =>
-            prev.map((i) => (i.id === payload.id ? { ...i, ...payload } : i))
-          );
+        if (payload && payload.deleted && payload.id) {
+          setMenuItems((prev) => prev.filter((i) => i.id !== payload.id));
+        } else if (Array.isArray(payload)) {
+          setMenuItems(payload);
+        } else if (payload && payload.id) {
+          setMenuItems((prev) => {
+            const exists = prev.some((i) => i.id === payload.id);
+            return exists
+              ? prev.map((i) => (i.id === payload.id ? { ...i, ...payload } : i))
+              : [...prev, payload];
+          });
         } else {
           fetchData();
         }

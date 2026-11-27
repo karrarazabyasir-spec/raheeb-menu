@@ -482,10 +482,19 @@ export default function AdminPage() {
         fetchLiveOrdersAndTables();
       } else if (event === "new_review") {
         fetchReviews();
-      } else if (event === "menu_updated" && payload && payload.id) {
-        setMenuItems((prev) =>
-          prev.map((i) => (i.id === payload.id ? { ...i, ...payload } : i))
-        );
+      } else if (event === "menu_updated") {
+        if (payload && payload.deleted && payload.id) {
+          setMenuItems((prev) => prev.filter((i) => i.id !== payload.id));
+        } else if (Array.isArray(payload)) {
+          setMenuItems(payload);
+        } else if (payload && payload.id) {
+          setMenuItems((prev) => {
+            const exists = prev.some((i) => i.id === payload.id);
+            return exists
+              ? prev.map((i) => (i.id === payload.id ? { ...i, ...payload } : i))
+              : [...prev, payload];
+          });
+        }
       }
     });
 
