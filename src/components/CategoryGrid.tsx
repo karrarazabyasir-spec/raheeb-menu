@@ -173,8 +173,8 @@ export function CategoryGrid({
               onClick={() => onSelectCategory(category.id)}
               className={`group relative w-full rounded-2xl sm:rounded-3xl overflow-hidden text-right shadow-sm hover:shadow-xl border border-stone-200/80 transition-all duration-300 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#780000] bg-stone-900 ${
                 layoutMode === "grid"
-                  ? "aspect-[4/3.5] sm:aspect-[4/3.2]"
-                  : "h-32 sm:h-40"
+                  ? "aspect-[4/4.4] sm:aspect-[4/3.8]"
+                  : "h-44 sm:h-52"
               }`}
             >
               {/* Background Image or Brand Gradient Fallback */}
