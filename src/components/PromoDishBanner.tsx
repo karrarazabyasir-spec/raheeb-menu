@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { MenuItem, PromoBanner } from "@/types";
+import { cleanImageUrl } from "@/components/ui/FoodImage";
 import { ArrowLeft, X, Sparkles } from "lucide-react";
 
 interface PromoDishBannerProps {
@@ -9,6 +10,7 @@ interface PromoDishBannerProps {
   menuItems: MenuItem[];
   currency?: string;
   onSelectDish: (item: MenuItem) => void;
+  onExploreMenu?: () => void;
 }
 
 export function PromoDishBanner({
@@ -16,6 +18,7 @@ export function PromoDishBanner({
   menuItems,
   currency = "د.ع",
   onSelectDish,
+  onExploreMenu,
 }: PromoDishBannerProps) {
   const [dismissed, setDismissed] = useState(false);
 
@@ -23,10 +26,13 @@ export function PromoDishBanner({
     return null;
   }
 
-  // Find linked dish if any
-  const linkedDish = banner.itemId
+  // Find explicitly linked dish; if its ID was deleted, fall back gracefully to any dish tagged "new"
+  const explicitDish = banner.itemId
     ? menuItems.find((i) => i.id === banner.itemId)
-    : menuItems.find((i) => i.tags?.includes("new"));
+    : undefined;
+  const linkedDish =
+    explicitDish ||
+    (banner.itemId ? menuItems.find((i) => i.tags?.includes("new")) : undefined);
 
   // Effective display values (fallback to linked dish or high-res appetizing default)
   const title =
@@ -37,8 +43,8 @@ export function PromoDishBanner({
     linkedDish?.descriptionAr ||
     "نكهة غنية، وتتبيلة سرية لا تُقاوم محضرة يومياً بأعلى جودة.";
   const image =
-    banner.imageUrl ||
-    linkedDish?.imageUrl ||
+    cleanImageUrl(banner.imageUrl) ||
+    cleanImageUrl(linkedDish?.imageUrl) ||
     "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1200&auto=format&fit=crop&q=80";
   const badgeText = banner.badgeText || "جديد وحصري 🔥";
   const buttonText = banner.buttonText || "اطلب الآن";
@@ -46,6 +52,8 @@ export function PromoDishBanner({
   const handleClick = () => {
     if (linkedDish) {
       onSelectDish(linkedDish);
+    } else if (onExploreMenu) {
+      onExploreMenu();
     }
   };
 
@@ -59,6 +67,7 @@ export function PromoDishBanner({
         <img
           src={image}
           alt={title}
+          referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
         />
 
@@ -94,7 +103,7 @@ export function PromoDishBanner({
               <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-black/50 backdrop-blur-md rounded-full border border-white/20 text-xs font-bold text-amber-300 shadow-sm ml-8 sm:ml-0">
                 <span className="text-[10px] text-white/80">السعر:</span>
                 <span className="font-black text-white text-sm">
-                  {linkedDish.basePrice}
+                  {linkedDish.basePrice.toLocaleString()}
                 </span>
                 <span className="text-[10px]">{currency}</span>
               </div>
@@ -117,7 +126,11 @@ export function PromoDishBanner({
             <div className="pt-2 flex items-center gap-4">
               <button
                 type="button"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-amber-400 text-stone-900 hover:text-stone-950 font-black text-xs sm:text-sm rounded-full shadow-lg group-hover:shadow-xl transition-all duration-300 active:scale-95"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleClick();
+                }}
+                className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-amber-400 text-stone-900 hover:text-stone-950 font-black text-xs sm:text-sm rounded-full shadow-lg group-hover:shadow-xl transition-all duration-300 active:scale-95"
               >
                 <span>{buttonText}</span>
                 <ArrowLeft className="w-4 h-4 stroke-[3] transition-transform group-hover:-translate-x-1" />

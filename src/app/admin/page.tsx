@@ -1472,12 +1472,26 @@ export default function AdminPage() {
             },
           ],
         },
+        {
+          title: "التسويق والعروض",
+          items: [
+            {
+              id: "banners" as const,
+              label: "البنرات الترويجية",
+              icon: <Megaphone className="w-4 h-4 text-amber-500" />,
+              badge: settings?.promoBanner?.isActive ? "نشط" : "معطل",
+              badgeColor: settings?.promoBanner?.isActive
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-stone-100 text-stone-600",
+            },
+          ],
+        },
       ]
     : navSections;
 
   useEffect(() => {
     if (currentUser?.role === "editor") {
-      const allowedEditorTabs = ["menu", "categories", "tags"];
+      const allowedEditorTabs = ["menu", "categories", "tags", "banners"];
       if (!allowedEditorTabs.includes(activeTab)) {
         setActiveTab("menu");
       }
@@ -4484,7 +4498,12 @@ export default function AdminPage() {
                     ربط البنر بطبق من القائمة:
                   </label>
                   <select
-                    value={settings.promoBanner?.itemId || ""}
+                    value={
+                      settings.promoBanner?.itemId &&
+                      menuItems.some((i) => i.id === settings.promoBanner?.itemId)
+                        ? settings.promoBanner.itemId
+                        : ""
+                    }
                     onChange={(e) => {
                       const selectedId = e.target.value;
                       const linked = menuItems.find((i) => i.id === selectedId);
@@ -4506,15 +4525,32 @@ export default function AdminPage() {
                     className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-xs font-bold text-stone-900 focus:outline-none focus:bg-white focus:border-[#780000]"
                   >
                     <option value="">-- بدون ربط بطبق محدد (إعلان عام) --</option>
-                    {menuItems.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.nameAr} ({item.basePrice} {settings.currency})
-                      </option>
-                    ))}
+                    {menuItems.map((item) => {
+                      const catName =
+                        categories.find((c) => c.id === item.categoryId)?.nameAr?.trim() || "";
+                      return (
+                        <option key={item.id} value={item.id}>
+                          {catName ? `${catName} — ` : ""}
+                          {item.nameAr} ({item.basePrice.toLocaleString()} {settings.currency})
+                        </option>
+                      );
+                    })}
                   </select>
-                  <p className="text-[10px] text-stone-400 mt-1">
-                    عند اختيار طبق، سيتمكن الزبون من الضغط على زر "اطلب الآن" لفتح نافذة الطبق وطلبه فوراً!
-                  </p>
+                  {settings.promoBanner?.itemId &&
+                  !menuItems.some((i) => i.id === settings.promoBanner?.itemId) ? (
+                    <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        الطبق المرتبط بهذا البنر سابقاً لم يعد موجوداً في القائمة. يرجى اختيار طبق
+                        جديد من القائمة أعلاه ثم الضغط على «حفظ التعديلات» لتفعيل زر «اطلب الآن».
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-stone-400 mt-1">
+                      عند اختيار طبق، سينتقل الزبون عند ضغط «اطلب الآن» إلى قسم الطبق وتفتح نافذة
+                      الطلب فوراً!
+                    </p>
+                  )}
                 </div>
 
                 {/* Badge text */}

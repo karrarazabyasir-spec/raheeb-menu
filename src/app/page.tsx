@@ -234,7 +234,19 @@ function MenuContent() {
           banner={settings.promoBanner}
           menuItems={menuItems}
           currency={settings.currency}
-          onSelectDish={setActiveItem}
+          onSelectDish={(dish) => {
+            if (dish.categoryId) {
+              handleOpenCategory(dish.categoryId);
+              if (dish.subcategory) {
+                setSelectedSubcategory(dish.subcategory);
+              }
+            }
+            setActiveItem(dish);
+          }}
+          onExploreMenu={() => {
+            const el = document.getElementById("menu-main-content");
+            el?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
         />
       )}
 
@@ -333,7 +345,7 @@ function MenuContent() {
       )}
 
       {/* Main Content Area */}
-      <main className="max-w-6xl mx-auto w-full px-4 pt-4 flex-1">
+      <main id="menu-main-content" className="max-w-6xl mx-auto w-full px-4 pt-4 flex-1">
         {isSearching ? (
           /* STATE C: Global Search Results across the entire menu */
           <div className="space-y-3">
