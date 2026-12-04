@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { Category, MenuItem } from "@/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { FoodImage } from "@/components/ui/FoodImage";
@@ -12,7 +12,12 @@ import {
   GlassWater,
   IceCream,
   ChevronLeft,
+  LayoutGrid,
+  Rows2,
 } from "lucide-react";
+
+type CategoryLayoutMode = "grid" | "vertical";
+const LAYOUT_STORAGE_KEY = "raheeb_category_layout_mode";
 
 interface CategoryGridProps {
   categories: Category[];
@@ -37,6 +42,24 @@ export function CategoryGrid({
   brandColor = "#780000",
 }: CategoryGridProps) {
   const { isRtl } = useLanguage();
+  const [layoutMode, setLayoutMode] = useState<CategoryLayoutMode>("grid");
+
+  // Restore saved customer layout preference safely on client
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(LAYOUT_STORAGE_KEY);
+      if (saved === "grid" || saved === "vertical") {
+        setLayoutMode(saved);
+      }
+    } catch {}
+  }, []);
+
+  const handleToggleLayout = (mode: CategoryLayoutMode) => {
+    setLayoutMode(mode);
+    try {
+      window.localStorage.setItem(LAYOUT_STORAGE_KEY, mode);
+    } catch {}
+  };
 
   const activeCategories = useMemo(
     () =>
@@ -70,8 +93,8 @@ export function CategoryGrid({
 
   return (
     <section className="space-y-3">
-      {/* Section Heading */}
-      <div className="flex items-center justify-between px-0.5">
+      {/* Section Heading + Layout Switcher */}
+      <div className="flex items-center justify-between gap-2 px-0.5">
         <h2 className="text-base sm:text-lg font-black text-stone-900 flex items-center gap-2">
           <span
             className="w-1.5 h-5 rounded-full inline-block"
@@ -79,13 +102,60 @@ export function CategoryGrid({
           />
           <span>{isRtl ? "أقسام المنيو" : "Menu Categories"}</span>
         </h2>
-        <span className="text-xs font-bold text-stone-400">
-          {isRtl ? `${activeCategories.length} أقسام` : `${activeCategories.length} categories`}
-        </span>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-stone-400">
+            {isRtl ? `${activeCategories.length} أقسام` : `${activeCategories.length} categories`}
+          </span>
+
+          {/* Grid / Vertical View Toggle */}
+          <div
+            className="inline-flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200/80"
+            role="group"
+            aria-label={isRtl ? "تغيير طريقة عرض الأقسام" : "Switch category layout"}
+          >
+            <button
+              type="button"
+              onClick={() => handleToggleLayout("grid")}
+              title={isRtl ? "عرض شبكي" : "Grid view"}
+              aria-label={isRtl ? "عرض شبكي" : "Grid view"}
+              aria-pressed={layoutMode === "grid"}
+              style={layoutMode === "grid" ? { backgroundColor: brandColor } : undefined}
+              className={`w-7 h-7 rounded-[10px] flex items-center justify-center transition-all ${
+                layoutMode === "grid"
+                  ? "text-white shadow-xs"
+                  : "text-stone-500 hover:text-stone-800"
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleToggleLayout("vertical")}
+              title={isRtl ? "عرض عمودي" : "Vertical view"}
+              aria-label={isRtl ? "عرض عمودي" : "Vertical view"}
+              aria-pressed={layoutMode === "vertical"}
+              style={layoutMode === "vertical" ? { backgroundColor: brandColor } : undefined}
+              className={`w-7 h-7 rounded-[10px] flex items-center justify-center transition-all ${
+                layoutMode === "vertical"
+                  ? "text-white shadow-xs"
+                  : "text-stone-500 hover:text-stone-800"
+              }`}
+            >
+              <Rows2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* 2-Column Mobile Grid (scaling up on larger screens) */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* Category Cards Container (Grid or Vertical Banner Mode) */}
+      <div
+        className={
+          layoutMode === "grid"
+            ? "grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+            : "grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4"
+        }
+      >
         {activeCategories.map((category) => {
           const stats = categoryStats.get(category.id) || { count: 0, fallbackImage: "" };
           const coverImage =
@@ -101,7 +171,11 @@ export function CategoryGrid({
               key={category.id}
               type="button"
               onClick={() => onSelectCategory(category.id)}
-              className="group relative w-full aspect-[4/3.5] sm:aspect-[4/3.2] rounded-2xl sm:rounded-3xl overflow-hidden text-right shadow-sm hover:shadow-xl border border-stone-200/80 transition-all duration-300 active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#780000] bg-stone-900"
+              className={`group relative w-full rounded-2xl sm:rounded-3xl overflow-hidden text-right shadow-sm hover:shadow-xl border border-stone-200/80 transition-all duration-300 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#780000] bg-stone-900 ${
+                layoutMode === "grid"
+                  ? "aspect-[4/3.5] sm:aspect-[4/3.2]"
+                  : "h-32 sm:h-40"
+              }`}
             >
               {/* Background Image or Brand Gradient Fallback */}
               {coverImage ? (
@@ -145,14 +219,24 @@ export function CategoryGrid({
               </div>
 
               {/* Bottom Row: Category Name & Subcategories Hint */}
-              <div className="absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-3.5 flex flex-col items-start gap-0.5">
-                <h3 className="text-white font-black text-base sm:text-lg leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)] line-clamp-2 text-start">
+              <div
+                className={`absolute flex flex-col items-start gap-0.5 ${
+                  layoutMode === "grid"
+                    ? "inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-3.5"
+                    : "inset-x-4 bottom-3.5 sm:inset-x-5 sm:bottom-4"
+                }`}
+              >
+                <h3
+                  className={`text-white font-black leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)] line-clamp-2 text-start ${
+                    layoutMode === "grid" ? "text-base sm:text-lg" : "text-lg sm:text-2xl"
+                  }`}
+                >
                   {title}
                 </h3>
                 {hasSubcategories && (
-                  <p className="text-[10px] sm:text-[11px] font-semibold text-amber-200/95 truncate max-w-full drop-shadow-xs">
-                    {category.subcategories!.slice(0, 3).join(" • ")}
-                    {category.subcategories!.length > 3 ? " ..." : ""}
+                  <p className="text-[10px] sm:text-xs font-semibold text-amber-200/95 truncate max-w-full drop-shadow-xs">
+                    {category.subcategories!.slice(0, layoutMode === "vertical" ? 5 : 3).join(" • ")}
+                    {category.subcategories!.length > (layoutMode === "vertical" ? 5 : 3) ? " ..." : ""}
                   </p>
                 )}
               </div>
