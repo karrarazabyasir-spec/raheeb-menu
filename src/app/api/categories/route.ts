@@ -7,7 +7,7 @@ import { broadcastLiveEvent } from "@/lib/realtime";
 export async function GET() {
   const localCategories = await db.getCategoriesAsync();
 
-  // Also query Supabase table 'categories' and merge
+  // Query Supabase PostgreSQL table 'categories' as the strongly-consistent source of truth
   try {
     const { data: dbCats, error } = await supabaseAdmin
       .from("categories")
@@ -15,51 +15,14 @@ export async function GET() {
       .order("sort_order", { ascending: true });
 
     if (dbCats && !error && dbCats.length > 0) {
-      const dbMap = new Map<string, any>();
-      dbCats.forEach((row) => dbMap.set(row.id, row));
+      const localMap = new Map<string, Category>();
+      localCategories.forEach((c) => localMap.set(c.id, c));
 
-      // Build categories strictly from active IDs, prioritizing local store as source of active list if available
-      // If local store has categories, we only return categories present in localCategories
-      // but enhance them with DB sortOrder / active status.
-      // If local is empty, fall back to dbCats.
-      if (localCategories.length > 0) {
-        const result: Category[] = localCategories.map((c) => {
-          const row = dbMap.get(c.id);
-          if (row) {
-            let nameEn = row.name_en || c.nameEn || c.nameAr;
-            let subcategories = c.subcategories;
-
-            if (row.name_en && typeof row.name_en === "string" && row.name_en.startsWith("{")) {
-              try {
-                const parsed = JSON.parse(row.name_en);
-                nameEn = parsed.en || c.nameAr;
-                if (Array.isArray(parsed.subs) && (!subcategories || subcategories.length === 0)) {
-                  subcategories = parsed.subs;
-                }
-              } catch {}
-            }
-
-            return {
-              id: c.id,
-              nameAr: row.name_ar || c.nameAr,
-              nameEn: nameEn,
-              iconName: row.icon_name || c.iconName || "Utensils",
-              sortOrder: typeof row.sort_order === "number" ? row.sort_order : c.sortOrder || 1,
-              isActive: row.is_active !== false && c.isActive !== false,
-              subcategories: subcategories || [],
-            };
-          }
-          return c;
-        });
-
-        result.sort((a, b) => (a.sortOrder || 999) - (b.sortOrder || 999));
-        return NextResponse.json(result);
-      }
-
-      // If local store was empty, map from dbCats
       const mappedCats: Category[] = dbCats.map((row) => {
+        const local = localMap.get(row.id);
         let nameEn = row.name_en || row.name_ar;
-        let subcategories: string[] = [];
+        let subcategories: string[] = local?.subcategories || [];
+        let imageUrl: string = local?.imageUrl || "";
 
         if (row.name_en && typeof row.name_en === "string" && row.name_en.startsWith("{")) {
           try {
@@ -68,6 +31,9 @@ export async function GET() {
             if (Array.isArray(parsed.subs)) {
               subcategories = parsed.subs;
             }
+            if (typeof parsed.img === "string") {
+              imageUrl = parsed.img;
+            }
           } catch {}
         }
 
@@ -75,10 +41,11 @@ export async function GET() {
           id: row.id,
           nameAr: row.name_ar,
           nameEn: nameEn,
-          iconName: row.icon_name || "Utensils",
-          sortOrder: row.sort_order || 1,
+          iconName: row.icon_name || local?.iconName || "Utensils",
+          sortOrder: typeof row.sort_order === "number" ? row.sort_order : local?.sortOrder || 1,
           isActive: row.is_active !== false,
-          subcategories: subcategories,
+          subcategories,
+          imageUrl,
         };
       });
 
@@ -140,20 +107,29 @@ export async function POST(request: Request) {
         }
       }
 
-      // Upsert the current categories
-      const catRows = categories.map((c) => ({
-        id: c.id,
-        name_ar: c.nameAr,
-        name_en: c.subcategories && c.subcategories.length > 0
-          ? JSON.stringify({ en: c.nameEn || c.nameAr, subs: c.subcategories })
-          : (c.nameEn || c.nameAr),
-        icon_name: c.iconName || "Utensils",
-        sort_order: c.sortOrder || 1,
-        is_active: c.isActive !== false,
-      }));
+      // Upsert the current categories (always encode subs & img in JSON so edits and removals stay 100% in sync)
+      const catRows = categories.map((c) => {
+        const encodedMeta = JSON.stringify({
+          en: c.nameEn || c.nameAr,
+          subs: Array.isArray(c.subcategories) ? c.subcategories : [],
+          img: typeof c.imageUrl === "string" ? c.imageUrl.trim() : "",
+        });
+
+        return {
+          id: c.id,
+          name_ar: c.nameAr,
+          name_en: encodedMeta,
+          icon_name: c.iconName || "Utensils",
+          sort_order: c.sortOrder || 1,
+          is_active: c.isActive !== false,
+        };
+      });
 
       if (catRows.length > 0) {
-        await supabaseAdmin.from("categories").upsert(catRows);
+        const { error: upsertErr } = await supabaseAdmin.from("categories").upsert(catRows);
+        if (upsertErr) {
+          console.error("Error upserting categories to Supabase:", upsertErr);
+        }
       }
     } catch (catErr) {
       console.error("Categories table sync error:", catErr);

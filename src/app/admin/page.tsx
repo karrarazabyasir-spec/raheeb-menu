@@ -159,7 +159,7 @@ export default function AdminPage() {
 
   const handleUploadImage = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    target: "item" | "logo" | "banner"
+    target: "item" | "logo" | "banner" | "category"
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -211,6 +211,20 @@ export default function AdminPage() {
               },
             };
           });
+        } else if (target === "category") {
+          setEditingCategory((prev) => (prev ? { ...prev, imageUrl: data.url } : prev));
+          if (!isNewCategory && editingCategory?.id) {
+            const updatedCats = categories.map((c) =>
+              c.id === editingCategory.id ? { ...c, imageUrl: data.url } : c
+            );
+            setCategories(updatedCats);
+            // Immediately persist category cover image so it survives page refresh even before clicking Save
+            fetch("/api/categories", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(updatedCats),
+            }).catch(console.error);
+          }
         }
         flashMessage("تم رفع الصورة إلى Supabase Storage بنجاح! ✓");
       } else {
@@ -2388,12 +2402,24 @@ export default function AdminPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h3 className="text-sm font-black text-stone-900">{cat.nameAr}</h3>
-                          <p className="text-[11px] text-stone-400">{cat.nameEn}</p>
+                      <div className="flex items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-11 h-11 rounded-xl overflow-hidden bg-stone-100 border border-stone-200 shrink-0">
+                            <FoodImage
+                              src={cat.imageUrl}
+                              alt={cat.nameAr}
+                              className="w-full h-full object-cover"
+                              iconClassName="w-5 h-5 text-stone-300"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-sm font-black text-stone-900 truncate">{cat.nameAr}</h3>
+                            <p className="text-[11px] text-stone-400 truncate">
+                              {cat.imageUrl ? "يحتوي على صورة خلفية ✓" : "بدون صورة مخصصة"}
+                            </p>
+                          </div>
                         </div>
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-600">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 shrink-0">
                           {itemCount} صنف
                         </span>
                       </div>
@@ -6062,7 +6088,7 @@ export default function AdminPage() {
       {/* CATEGORY EDIT / ADD MODAL */}
       {editingCategory && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-stone-200">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl border border-stone-200">
             <div className="flex justify-between items-center pb-2 border-b border-stone-100">
               <h3 className="text-sm font-black text-stone-900">
                 {isNewCategory ? "إضافة قسم جديد للمنيو" : `تعديل قسم: ${editingCategory.nameAr}`}
@@ -6076,7 +6102,85 @@ export default function AdminPage() {
               </button>
             </div>
 
-            <div className="space-y-3 text-xs">
+            <div className="space-y-3.5 text-xs">
+              {/* Category Background Image & Live Card Preview */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-stone-800 block">
+                    صورة خلفية القسم (تظهر في كارد المنيو الرئيسي):
+                  </label>
+                  {editingCategory.imageUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingCategory({
+                          ...editingCategory,
+                          imageUrl: "",
+                        })
+                      }
+                      className="text-[11px] font-bold text-red-600 hover:underline"
+                    >
+                      إزالة الصورة
+                    </button>
+                  )}
+                </div>
+
+                {/* Live Mini Preview of the Category Card */}
+                <div className="relative w-full h-32 rounded-2xl overflow-hidden border border-stone-200 bg-stone-900 shadow-xs">
+                  <FoodImage
+                    src={editingCategory.imageUrl}
+                    alt={editingCategory.nameAr || "معاينة القسم"}
+                    className="w-full h-full object-cover"
+                    containerClassName="bg-gradient-to-br from-stone-800 to-stone-900"
+                    iconClassName="w-10 h-10 text-white/30"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
+                  <div className="absolute inset-x-3 bottom-3 flex items-end justify-between">
+                    <span className="text-white font-black text-base drop-shadow-md">
+                      {editingCategory.nameAr || "اسم القسم"}
+                    </span>
+                    <span className="text-[10px] font-bold text-white/90 bg-white/15 backdrop-blur-xs px-2 py-0.5 rounded-full">
+                      معاينة الكارد
+                    </span>
+                  </div>
+                </div>
+
+                {/* Upload & URL Controls */}
+                <div className="flex items-center gap-2">
+                  <label className="cursor-pointer shrink-0 flex items-center gap-1.5 px-3 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold transition">
+                    {isUploading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <UploadCloud className="w-3.5 h-3.5" />
+                    )}
+                    <span>{isUploading ? "جاري الرفع..." : "رفع صورة"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={isUploading}
+                      onChange={(e) => handleUploadImage(e, "category")}
+                      className="hidden"
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={editingCategory.imageUrl || ""}
+                    onChange={(e) =>
+                      setEditingCategory({
+                        ...editingCategory,
+                        imageUrl: cleanImageUrl(e.target.value),
+                      })
+                    }
+                    placeholder="أو الصق رابط الصورة المباشر..."
+                    className="flex-1 min-w-0 px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl font-medium text-xs text-stone-900 focus:outline-none focus:bg-white focus:border-[#780000]"
+                    dir="ltr"
+                  />
+                </div>
+                <p className="text-[10px] text-stone-400">
+                  في حال عدم رفع صورة، سيعرض النظام تلقائياً صورة أول طبق داخل هذا القسم كخلفية.
+                </p>
+              </div>
+
               <div>
                 <label className="font-bold text-stone-800 block mb-1.5">اسم القسم في المنيو:</label>
                 <input

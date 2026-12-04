@@ -153,6 +153,7 @@ export interface Category {
   sortOrder: number;
   isActive: boolean;
   subcategories?: string[]; // Subcategories list (e.g. ["شاورما دجاج", "شاورما لحم", "صاجات"])
+  imageUrl?: string; // Background cover image for the category card
 }
 
 export interface SelectedOption {
